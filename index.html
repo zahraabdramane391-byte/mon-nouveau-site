@@ -1,43 +1,139 @@
-<!DOCTYPE html> 
+<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"> 
 
-<html> 
-
-<head> 
-
-<meta charset="utf-8"> 
-
-<title>Inedit 360</title> 
+<title>INÉDIT CONTRACTOR - Gestion</title> 
 
 <style> 
 
-body{font-family:Arial;text-align:center;padding:50px;background:#fff8f0;margin:0} 
+*{box-sizing:border-box;font-family:Inter,Arial,sans-serif}body{margin:0;background:#FAF8F5;color:#222} 
 
-h1{color:#ff5a00;font-size:42px} 
+header{background:#2D0A4E;color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:20} 
 
-p{font-size:18px;color:#333} 
+header b{font-size:19px;letter-spacing:.5px}header b i{color:#C9A227;font-style:normal}header span{font-size:11px;opacity:.85} 
 
-button{background:#ff5a00;color:white;border:none;padding:14px 24px;border-radius:12px;font-size:17px} 
+nav{display:flex;gap:8px;overflow:auto;padding:10px;background:#fff;position:sticky;top:60px;z-index:19;border-bottom:1px solid #eee} 
 
-.card{background:white;padding:25px;border-radius:15px;max-width:500px;margin:20px auto;box-shadow:0 4px 20px #00000015} 
+nav button{border:1px solid #E8DFD0;background:#fff;color:#2D0A4E;padding:10px 14px;border-radius:30px;font-weight:700;white-space:nowrap;cursor:pointer} 
 
-</style> 
+nav button.active{background:#2D0A4E;color:#fff} 
 
-</head> 
+.page{display:none;padding:16px;max-width:1150px;margin:auto}.page.active{display:block} 
 
-<body> 
+/* ACCUEIL ELEGANT */ 
 
-<div class="card"> 
+.hero{background:linear-gradient(135deg,#2D0A4E 0%,#6A2C9E 55%,#C9A227 130%);color:#fff;border-radius:20px;padding:28px 24px;display:flex;gap:20px;flex-wrap:wrap;align-items:center} 
 
-<h1>Inedit 360 ✨</h1> 
+.hero h1{font-size:34px;line-height:1.1;margin:0}.hero h1 span{color:#F5D67B}.hero p{opacity:.9;line-height:1.6} 
 
-<p>Bienvenue sur Inedit 360.</p> 
+.hero .cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px} 
 
-<p>Des idées neuves, vues à 360°.</p> 
+.btn{background:#C9A227;color:#2D0A4E;border:0;padding:14px 20px;border-radius:12px;font-weight:800;cursor:pointer;font-size:15px}.btnW{background:#fff;color:#2D0A4E}.btnP{background:#2D0A4E;color:#fff;width:100%;padding:14px;border-radius:12px;border:0;font-weight:800;cursor:pointer;font-size:16px}.btnG{background:#1B7A3D;color:#fff;width:100%;padding:14px;border-radius:12px;border:0;font-weight:800;cursor:pointer} 
 
-<button>Découvrir</button> 
+.heroCard{background:rgba(255,255,255,.96);color:#2D0A4E;border-radius:16px;padding:18px;min-width:260px;flex:1} 
+
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:14px} 
+
+.kpi{background:#fff;border:1px solid #EDE6DA;border-left:5px solid #C9A227;border-radius:14px;padding:16px}.kpi small{color:#777}.kpi b{font-size:22px;color:#2D0A4E;display:block} 
+
+.card{background:#fff;border:1px solid #EDE6DA;border-radius:16px;padding:18px;margin-bottom:14px} 
+
+h2{color:#2D0A4E;margin:0 0 10px}h3{color:#2D0A4E} 
+
+input,select,textarea{width:100%;padding:12px;border:1px solid #ddd;border-radius:11px;margin:5px 0;font-size:15px} 
+
+table{width:100%;border-collapse:collapse;font-size:14px}th{background:#2D0A4E;color:#fff;padding:11px;text-align:left}td{padding:10px;border-bottom:1px solid #eee} 
+
+.flex{display:flex;gap:10px;flex-wrap:wrap}.flex>*{flex:1;min-width:140px} 
+
+.badge{background:#F5EFD8;color:#7A5A00;padding:5px 10px;border-radius:20px;font-size:12px;font-weight:700} 
+
+.siteBox{border:1px solid #EDE6DA;border-radius:14px;padding:14px;background:#FFFEFA}.siteBox b{color:#2D0A4E} 
+
+.doc{background:#fff;padding:22px;max-width:800px;margin:auto}.violet{background:#2D0A4E;color:#fff;padding:10px} 
+
+@media print{header,nav,.noprint{display:none!important}} 
+
+</style></head><body> 
+
+<header><div><b>INÉDIT <i>CONTRACTOR</i></b><br><span>Au-delà des limites • Distributeur agréé SHELL au Tchad • NIF : 9050541 N</span></div><div><select id="siteSel" onchange="setSite()"><option>INE-LUB-100 - Rue de 40</option><option>INE-LUB-101 - Sabangali Boutique</option><option>INE-LUB-103/A - Champs de Fil (Hub)</option><option>INE-LUB-103 - Diguel</option><option>INE-AUT-201 - Champs de Fil Auto-Service</option><option>INE-AUT-200 - Diguel Auto-Service</option></select><br><span id="siteLabel">Site actuel : Rue de 40</span></div></header> 
+
+<nav><button onclick="show('dash')" class="active">🏠 Accueil</button><button onclick="show('clients')">👥 Clients (36)</button><button onclick="show('produits')">🛢️ Produits</button><button onclick="show('services')">🚗 Services Auto</button><button onclick="show('vente')">🧾 Facture</button><button onclick="show('bl')">📦 Bon Livraison</button><button onclick="show('stock')">📦 Stock</button><button onclick="show('compta')">💰 Comptabilité</button><button onclick="show('rapports')">📊 Rapports</button></nav> 
+
+ 
+
+<!-- ACCUEIL PRO --> 
+
+<div id="dash" class="page active"> 
+
+<div class="hero"><div style="flex:2;min-width:260px"><p style="letter-spacing:2px;font-size:12px;color:#F5D67B;margin:0">✦ INÉDIT 360 • N'DJAMENA • TCHAD</p><h1>Des idées neuves,<br>vues à <span>360°.</span></h1><p>Lubrifiants SHELL • Vidange • Lavage • Pneumatique • Entretien<br>Un seul code client, valable sur tous nos sites. Chaque équipe saisit sur son site.</p><div class="cta"><button class="btn" onclick="show('vente')">+ Nouvelle Facture</button><button class="btn btnW" onclick="show('bl')">+ Bon de Livraison</button><button class="btn btnW" onclick="show('clients')">👥 Voir Clients</button></div></div><div class="heroCard"><b style="font-size:18px">📍 Nos Sites</b><p style="font-size:14px;line-height:1.7"><b>INE-LUB-104 Sabangali</b> — Grand Dépôt Stockage<br><b>INE-LUB-103/A Champs de Fil</b> — Hub qui distribue à tous les sites<br><b>Rue de 40 • Sabangali • Diguel • Auto-Service</b></p><div style="background:#FAF3D9;padding:10px;border-radius:10px;font-size:13px">⭐ <b>Circuit stock :</b> Sabangali (Dépôt) → Champs de Fil (Hub) → Autres sites</div></div></div> 
+
+<div class="grid"><div class="kpi"><small>Ventes du jour</small><b id="kVente">0 FCFA</b></div><div class="kpi"><small>Factures</small><b id="kFact">0</b></div><div class="kpi"><small>Clients</small><b id="kCli">36</b></div><div class="kpi"><small>Produits</small><b>17 + Services</b></div></div> 
+
+<div class="flex"><div class="card" style="flex:2"><h3>📊 Ventes par site - Histogramme</h3><canvas id="chart" width="1000" height="260" style="width:100%"></canvas></div><div class="card"><h3>🛢️ Services populaires</h3><p>• Lavage 3 000 / 4 000 FCFA<br>• Polissage 20 000 / 30 000<br>• Vidange + Pneumatique<br>• Entretien habitacle</p><button class="btnP" onclick="show('services')">Voir tous les services →</button></div></div> 
+
+<div class="card"><h3>📍 Nos différents sites</h3><div class="flex"><div class="siteBox"><b>INE-LUB-100</b><br>Rue de 40<br><span class="badge">Boutique</span></div><div class="siteBox"><b>INE-LUB-104</b><br>Sabangali - Dépôt<br><span class="badge">STOCKAGE PRINCIPAL</span></div><div class="siteBox"><b>INE-LUB-103/A</b><br>Champs de Fil<br><span class="badge">HUB DISTRIBUTEUR</span></div><div class="siteBox"><b>INE-LUB-103</b><br>Diguel<br><span class="badge">Boutique</span></div><div class="siteBox"><b>INE-AUT-201</b><br>Auto-Service<br><span class="badge">Lavage • Vidange</span></div></div></div> 
 
 </div> 
 
-</body> 
+ 
 
-</html> 
+<div id="clients" class="page"><div class="card"><h2>👥 Compte Client - 36 clients</h2><p>Un seul code valable partout. Ex: CL001 BETNA, CL002 HAGGAR, etc.</p><div class="flex"><input id="newCli" placeholder="Nom du nouveau client"><button class="btnP" onclick="addClient()">+ Ajouter le client</button></div><input id="searchCli" placeholder="🔍 Rechercher client..." oninput="renderClients()"><div id="listCli"></div></div></div> 
+
+<div id="produits" class="page"><div class="card"><h2>🛢️ Produits - 17 produits</h2><div id="listProd"></div></div></div> 
+
+<div id="services" class="page"><div class="card"><h2>🚗 Services Auto-Service - Prix homogène</h2><table><tr><th>Service</th><th>Petit</th><th>Grand</th></tr><tr><td>Lavage</td><td>3 000</td><td>4 000</td></tr><tr><td>Polissage complet</td><td>20 000</td><td>30 000</td></tr><tr><td>Polissage vitres</td><td>5 000</td><td>7 500</td></tr><tr><td>Entretien habitacle</td><td>20 000</td><td>30 000</td></tr><tr><td>Couvre-sièges plastique</td><td colspan="2">35 000</td></tr><tr><td>Soufflage filtres + moteur</td><td colspan="2">1 000</td></tr></table><p><b>NB :</b> Polissage vitres ne comprend pas le lavage. Lavage facturé séparément.</p><button class="btnP" onclick="show('vente')">+ Ajouter à la facture</button></div></div> 
+
+<div id="vente" class="page"><div class="card noprint"><h2>🧾 Facture Pro Forma - Modèle VIOLET - Automatique</h2><p>Tu choisis, ça remplit tout seul. Pas de saisie à la main.</p><label>Client</label><select id="fClient"></select><label>Produit / Service</label><select id="fProd" onchange="autoPrix()"></select><div class="flex"><input id="fQte" type="number" value="1"><input id="fPrix" type="number"></div><button class="btnP" onclick="addLine()">+ Ajouter ligne</button><div id="lines"></div><h3>Total : <span id="total">0</span> FCFA</h3><button class="btnG" onclick="printDoc('facture')">🖨️ Imprimer Facture Violette</button></div><div id="facture" class="doc" style="display:none"></div></div> 
+
+<div id="bl" class="page"><div class="card noprint"><h2>📦 Bon de Livraison - SANS banque, SANS montant</h2><label>Client</label><select id="blClient"></select><label>Référence commande</label><input id="blRef" placeholder="Ex: 1102../IC/ECRB"><div id="blLines"></div><button class="btnP" onclick="addBLLine()">+ Ajouter produit</button><button class="btnG" onclick="printDoc('blDoc')">🖨️ Imprimer Bon de Livraison</button></div><div id="blDoc" class="doc" style="display:none"></div></div> 
+
+<div id="stock" class="page"><div class="card"><h2>📦 Gestion Stock - Bon Circuit</h2><div style="background:#FAF3D9;padding:12px;border-radius:10px"><b>Circuit :</b> 1️⃣ SABANGALI Dépôt → 2️⃣ CHAMPS DE FIL INE-LUB-103/A (Hub) → 3️⃣ Autres sites</div><br><label>Produit</label><select id="sProd"></select><label>Vers</label><select id="sSite"><option>INE-LUB-103/A - CHAMPS DE FIL (Hub distributeur)</option><option>INE-LUB-100 - Rue de 40</option><option>INE-LUB-101 - Sabangali Boutique</option><option>INE-LUB-103 - Diguel</option><option>INE-AUT-201 - Champs de Fil Auto-Service</option></select><input id="sQte" type="number" placeholder="Quantité à transférer"><button class="btnP" onclick="transfer()">↔️ Transférer</button><div id="stockList"></div></div></div> 
+
+<div id="compta" class="page"><div class="card"><h2>💰 Comptabilité - Rapprochement + TVA</h2><div class="flex"><input id="cLib" placeholder="Libellé"><input id="cMont" type="number" placeholder="Montant FCFA"></div><select id="cBanque"><option>Attijari - 6001023000910000173231</option><option>EcoBank - 60001000013210005945249</option><option>CBT - 60003000203710550243174</option><option>BCC - 60004000013711998910103</option><option>Espèces / Caisse</option></select><button class="btnP" onclick="addCompta()">+ Ajouter écriture</button><div id="listCompta"></div><h3>Total : <span id="totRec">0</span> FCFA | TVA 18% : <span id="totTva">0</span> FCFA</h3></div></div> 
+
+<div id="rapports" class="page"><div class="card"><h2>📊 Rapports</h2><canvas id="chart2" width="1000" height="260" style="width:100%"></canvas><button class="btnP" onclick="window.print()">🖨️ Imprimer Rapport</button></div></div> 
+
+ 
+
+<script> 
+
+let clients=["INEDIT","CHAMPS DE FIL","HAGGAR MOTOR","SAFITEL-TCHAD","GARAGE AL-AFIA","AUTO-CAR","DIGUEL","MERCURE AUTO-SERVICE","TIKSO","DIVERS","ETS SAAD ALBARKA","ECRB","AMSOUBAKHA FILS","IBRAHIM ISSAK TINE","HASSAN MEC MOTOR","ABOU HAMAMA","ABDALLAH SALEH","TEM","GMEODIS","ABAKAR HASSAN","SODIS","GARAGE CHIGUEFAT","AMINE HAROUN","SONEX-T","ABDOU ISLAM","CNOU-ABECHE","STATION SHELL","JHON","MOUNDOU","BONGOR","CENTRE COMMERCIAL","GAZCOM","SOGEA SATOM","OIL-OLIVER","SOTEC","SALIM CHARFADINE","BETNA"]; 
+
+let produits=[{n:"Shell Helix HX7 10W-40 - 1L",g:"Helix",d:8000,gr:60000,c:"Semi-synthétique, Vidange 8 000 km"},{n:"Shell Helix HX7 10W-40 - 4L",g:"Helix",d:24000,gr:0,c:"Semi-synthétique"},{n:"Shell Helix HX5 15W-40 - 1L",g:"Helix",d:5000,gr:44000,c:"Minérale multigrade"},{n:"Shell Helix HX3 20W-50 - 1L",g:"Helix",d:4000,gr:39000,c:"Minérale"},{n:"Shell Helix HX3 20W-50 - 5L",g:"Helix",d:16000,gr:52000,c:"Minérale"},{n:"Shell Rimula R4X - 5L",g:"Rimula",d:20000,gr:52000,c:"Diesel"},{n:"Shell Rimula R4X - 20L",g:"Rimula",d:70000,gr:65000,c:"Diesel"},{n:"Shell Advance AX3 - 1L",g:"Advance",d:3000,gr:33000,c:"Moto Minérale"},{n:"Shell Tellus S2 M 46 - 20L",g:"Tellus",d:80000,gr:70000,c:"Hydraulique ISO VG 46"},{n:"Shell Coolant - 5L",g:"Coolant",d:15000,gr:37500,c:"Liquide refroidissement"},{n:"Shell Brake Fluid - 500ml",g:"Brake",d:4000,gr:84000,c:"Frein DOT"},{n:"Shell Heat Transfer Oil S2 - 209L",g:"Heat",d:879250,gr:627000,c:"Transfert thermique"},{n:"Service Lavage Petit",g:"Service",d:3000,gr:3000,c:"Lavage petit"},{n:"Service Lavage Grand",g:"Service",d:4000,gr:4000,c:"Lavage grand"},{n:"Service Polissage",g:"Service",d:20000,gr:20000,c:"Polissage"},{n:"Service Vidange",g:"Service",d:5000,gr:5000,c:"Main d'oeuvre"},{n:"Service Pneumatique",g:"Service",d:10000,gr:10000,c:"Pneumatique"}]; 
+
+let lines=[],blLines=[],ecritures=[],ventes={"Rue de 40":850000,"Sabangali":620000,"Champs de Fil":940000,"Diguel":480000,"Auto-Service":720000}; 
+
+let stock={};produits.forEach(p=>stock[p.n]=100); 
+
+function show(id){document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));document.getElementById(id).classList.add('active');window.scrollTo(0,0);draw();} 
+
+function setSite(){document.getElementById('siteLabel').innerText="Site actuel : "+document.getElementById('siteSel').value;} 
+
+function renderClients(){let q=(document.getElementById('searchCli').value||"").toLowerCase();let h="<table><tr><th>Code</th><th>Nom</th><th>Action</th></tr>";clients.forEach((c,i)=>{if(!q||c.toLowerCase().includes(q)) h+=`<tr><td>CL${String(i+1).padStart(3,'0')}</td><td><b>${c}</b></td><td><button onclick="alert('Compte ${c} - Historique factures - Solde 0 FCFA')">Voir compte</button> <button onclick="show('vente')">Facturer</button></td></tr>`});h+="</table>";document.getElementById('listCli').innerHTML=h;document.getElementById('kCli').innerText=clients.length;let sel="";clients.forEach((c,i)=>sel+=`<option>CL${String(i+1).padStart(3,'0')} - ${c}</option>`);document.getElementById('fClient').innerHTML=sel;document.getElementById('blClient').innerHTML=sel;} 
+
+function addClient(){let v=document.getElementById('newCli').value.trim();if(!v)return alert("Écris le nom");clients.push(v.toUpperCase());document.getElementById('newCli').value="";renderClients();alert("Client ajouté : "+v);} 
+
+function renderProd(){let h="";produits.forEach(p=>{h+=`<div class="card"><b>${p.n}</b> <span class="badge">${p.g}</span><br>Détail : <b>${p.d.toLocaleString()} FCFA</b> | Gros : <b>${p.gr.toLocaleString()} FCFA</b><br><button class="btnP" style="margin-top:8px" onclick="alert('${p.c} - Prix détail ${p.d} - Prix gros ${p.gr}')">🔍 DÉTAIL - Voir conditions</button></div>`});document.getElementById('listProd').innerHTML=h;let o="";produits.forEach(p=>o+=`<option value="${p.d}">${p.n} - ${p.d} FCFA</option>`);document.getElementById('fProd').innerHTML=o;document.getElementById('sProd').innerHTML=o;document.getElementById('fPrix').value=produits[0].d;} 
+
+function autoPrix(){document.getElementById('fPrix').value=document.getElementById('fProd').value;} 
+
+function addLine(){let sel=document.getElementById('fProd');let nom=sel.options[sel.selectedIndex].text;let q=+document.getElementById('fQte').value||1;let pr=+document.getElementById('fPrix').value||0;lines.push({nom,q,pr});renderLines();} 
+
+function renderLines(){let h="";let tot=0;lines.forEach((l,i)=>{let m=l.q*l.pr;tot+=m;h+=`<div class="card">${l.q} x ${l.nom} = ${m.toLocaleString()} FCFA<br><button onclick="modLine(${i})">✏️ Modifier</button> <button onclick="delLine(${i})">🗑️ Supprimer</button></div>`});document.getElementById('lines').innerHTML=h;document.getElementById('total').innerText=tot.toLocaleString();} 
+
+function delLine(i){lines.splice(i,1);renderLines();}function modLine(i){let q=prompt("Nouvelle quantité ?",lines[i].q);if(q)lines[i].q=+q;renderLines();} 
+
+function printDoc(type){if(type=='facture'){let cli=document.getElementById('fClient').value;let tot=document.getElementById('total').innerText;let rows=lines.map(l=>`<tr><td>${l.q}</td><td>${l.nom}</td><td>${l.pr.toLocaleString()}</td><td>${(l.q*l.pr).toLocaleString()}</td></tr>`).join('');let d=document.getElementById('facture');d.style.display='block';d.innerHTML=`<div style="display:flex;justify-content:space-between"><div><h2 style="color:#2D0A4E">INÉDIT CONTRACTOR</h2><p>Distributeur agréé SHELL au Tchad<br>NIF : 9050541 N</p></div><div>Site : ${document.getElementById('siteSel').value}</div></div><div class="violet"><h2 style="color:#fff;text-align:center;margin:0">FACTURE PRO FORMA</h2></div><p>Client : <b>${cli}</b><br>Date : ${new Date().toLocaleDateString('fr-FR')}</p><table><tr><th>Quantité</th><th>Description</th><th>Prix unitaire</th><th>Montant</th></tr>${rows}<tr><td colspan="3" style="text-align:right"><b>Total</b></td><td><b>${tot} FCFA</b></td></tr></table><p>Conditions : Chèque / Espèces / Virement<br>TVA 18% incluse<br><b>Banques :</b><br>Attijari : 6001023000910000173231<br>EcoBank : 60001000013210005945249<br>CBT : 60003000203710550243174<br>BCC : 60004000013711998910103</p><p style="text-align:right"><b>Le Directeur Commercial</b></p><p style="text-align:center;font-size:12px">+235 65 63 43 43 • info@ineditcontractor.com • Rue du 40 Rond-Point Adoum Tchéré, N'Djamena • www.ineditcontractor.com</p>`;window.print();}else{let cli=document.getElementById('blClient').value;let rows=blLines.map(l=>`<tr><td>${l.q}</td><td>${l.nom}</td><td>${l.col}</td><td>${l.litre}</td><td>${l.rem}</td></tr>`).join('');let d=document.getElementById('blDoc');d.style.display='block';d.innerHTML=`<h2>INÉDIT CONTRACTOR</h2><h2 style="text-align:center">BON DE LIVRAISON</h2><p>Client : <b>${cli}</b> | Réf : ${document.getElementById('blRef').value} | Date : ${new Date().toLocaleDateString('fr-FR')}<br><b>SANS MONTANT - SANS BANQUE</b></p><table><tr><th>Quantité</th><th>Description</th><th>Colisage</th><th>Qté en Litre</th><th>Remarque</th></tr>${rows}</table><div class="flex"><div class="card">Observations : Produits livrés en bon état<br><br>Signature client :</div><div class="card">La Direction Commerciale<br><br>Signature et cachet</div></div>`;window.print();}} 
+
+function addBLLine(){let nom=prompt("Description produit ex: Rimula R4X Bidon");if(!nom)return;let q=prompt("Quantité ?","5");let col=prompt("Colisage ?","Bidon");let lit=prompt("Quantité en Litre ?","100");blLines.push({q,nom,col,litre:lit,rem:""});document.getElementById('blLines').innerHTML=blLines.map(l=>`${l.q} x ${l.nom} - ${l.col} - ${l.litre} L`).join('<br>');} 
+
+function transfer(){let p=document.getElementById('sProd').value;let q=+document.getElementById('sQte').value||0;let vers=document.getElementById('sSite').value;if(vers.includes("Champs de Fil")){alert("✅ Transfert : "+q+" x "+p+"\nDe : DÉPÔT SABANGALI (Stockage)\nVers : CHAMPS DE FIL INE-LUB-103/A (Hub)\nOK - Champs de Fil peut maintenant distribuer.");}else{alert("✅ Transfert : "+q+" x "+p+"\nDe : CHAMPS DE FIL INE-LUB-103/A (Hub)\nVers : "+vers+"\nOK - Approvisionné par Champs de Fil.");}renderStock();} 
+
+function renderStock(){let h="<table><tr><th>Produit</th><th>Stock Principal Sabangali</th><th>Stock Hub Champs de Fil</th></tr>";produits.slice(0,10).forEach(p=>h+=`<tr><td>${p.n}</td><td>${stock[p.n]}</td><td>${Math.floor(stock[p.n]/2)}</td></tr>`);h+="</table>";document.getElementById('stockList').innerHTML=h;} 
+
+function addCompta(){let l=document.getElementById('cLib').value;let m=+document.getElementById('cMont').value||0;let b=document.getElementById('cBanque').value;ecritures.push({l,m,b});let h="<table><tr><th>Libellé</th><th>Banque</th><th>Montant</th></tr>";let tot=0;ecritures.forEach(e=>{tot+=e.m;h+=`<tr><td>${e.l}</td><td>${e.b}</td><td>${e.m.toLocaleString()}</td></tr>`});h+="</table>";document.getElementById('listCompta').innerHTML=h;document.getElementById('totRec').innerText=tot.toLocaleString();document.getElementById('totTva').innerText=Math.round(tot*0.18).toLocaleString();document.getElementById('kVente').innerText=tot.toLocaleString()+" FCFA";document.getElementById('kFact').innerText=ecritures.length;} 
+
+function draw(){[["chart"],["chart2"]].forEach(([id])=>{let c=document.getElementById(id);if(!c)return;let ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height);let vals=Object.values(ventes);let max=Math.max(...vals);let x=60;Object.keys(ventes).forEach((k,i)=>{let h=vals[i]/max*180;ctx.fillStyle="#2D0A4E";ctx.fillRect(x,230-h,90,h);ctx.fillStyle="#C9A227";ctx.fillRect(x,230-h,90,6);ctx.fillStyle="#222";ctx.font="12px Arial";ctx.fillText(k,x,250);ctx.fillText((vals[i]/1000)+"k",x+10,220-h);x+=130;});});} 
+
+renderClients();renderProd();renderStock();setSite();draw(); 
+
+</script></body></html> 
