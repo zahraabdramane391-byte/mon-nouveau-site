@@ -60,13 +60,13 @@ const tva=d=>d.tva?Math.round(ht(d)*TVA/100):0;
 const tot=d=>ht(d)+tva(d);
 /* NOUVEAU : montant en lettres (comme sur la facture BETNA) */
 const NU=["","un","deux","trois","quatre","cinq","six","sept","huit","neuf","dix","onze","douze","treize","quatorze","quinze","seize","dix-sept","dix-huit","dix-neuf"],NT=["","","vingt","trente","quarante","cinquante","soixante"];
-function mots(n){if(n<20)return NU[n];
+function mots(n,fin=true){if(n<20)return NU[n];
  if(n<70){const d=Math.floor(n/10),u=n%10;return NT[d]+(u?(u===1?" et un":"-"+NU[u]):"")}
  if(n<80)return "soixante"+(n===71?" et onze":"-"+NU[n-60]);
- if(n<100)return n===80?"quatre-vingts":"quatre-vingt-"+NU[n-80];
- if(n<1000){const c=Math.floor(n/100),r=n%100;return (c>1?NU[c]+" ":"")+"cent"+(r?" "+mots(r):(c>1?"s":""))}
- if(n<1e6){const m=Math.floor(n/1000),r=n%1000;return (m>1?mots(m)+" ":"")+"mille"+(r?" "+mots(r):"")}
- const m=Math.floor(n/1e6),r=n%1e6;return mots(m)+" million"+(m>1?"s":"")+(r?" "+mots(r):"");}
+ if(n<100)return n===80?(fin?"quatre-vingts":"quatre-vingt"):"quatre-vingt-"+NU[n-80];
+ if(n<1000){const c=Math.floor(n/100),r=n%100;return (c>1?NU[c]+" ":"")+"cent"+(r?" "+mots(r,fin):(c>1&&fin?"s":""))}
+ if(n<1e6){const m=Math.floor(n/1000),r=n%1000;return (m>1?mots(m,false)+" ":"")+"mille"+(r?" "+mots(r,fin):"")}
+ const m=Math.floor(n/1e6),r=n%1e6;return mots(m,false)+" million"+(m>1?"s":"")+(r?" "+mots(r,fin):"");}
 const lettres=n=>{const s=n>0?mots(Math.round(n)):"zéro";return s[0].toUpperCase()+s.slice(1)};
 const compteNom=(plan,c)=>(plan.find(x=>x.numero===c)||PLAN0.find(x=>x.numero===c)||{}).intitule||"";
 const autoNumero=(docs,d,nom)=>{const n=docs.filter(x=>x.date===d.date&&x.type===d.type).length+1;
