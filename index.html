@@ -43,9 +43,13 @@ const BANKACC={Attijari:"5211",EcoBank:"5212",CBT:"5213",BCC:"5214"};
 const BANK_OPTS=C.banques.map(([b])=>({value:b,label:b}));
 const MODES=["Espèces","Chèque","Virement"].map(m=>({value:m,label:m}));
 const MOIS=["Jan","Fév","Mar","Avr","Mai","Juin","Juil","Août","Sep","Oct","Nov","Déc"];
+/* NOUVEAU : les 4 services de l'auto-service */
+const SERV_TABS=["Vidange","Lavage","Pneumatique","Entretien"];
+const tabOf=g=>["Lavage","Polissage"].includes(g)?"Lavage":g==="Pneumatique"?"Pneumatique":"Entretien";
 
 /* ============ 3. OUTILS ============ */
 const nb=n=>new Intl.NumberFormat("fr-FR").format(Math.round(n||0));
+const nb2=n=>new Intl.NumberFormat("fr-FR",{maximumFractionDigits:2}).format(n||0);
 const fcfa=n=>nb(n)+" FCFA";
 const today=()=>new Date().toISOString().slice(0,10);
 const fmtDate=i=>i?i.split("-").reverse().join("/"):"";
@@ -54,6 +58,16 @@ const sum=a=>a.reduce((s,x)=>s+x,0);
 const ht=d=>sum(d.lignes.map(l=>l.qte*l.pu));
 const tva=d=>d.tva?Math.round(ht(d)*TVA/100):0;
 const tot=d=>ht(d)+tva(d);
+/* NOUVEAU : montant en lettres (comme sur la facture BETNA) */
+const NU=["","un","deux","trois","quatre","cinq","six","sept","huit","neuf","dix","onze","douze","treize","quatorze","quinze","seize","dix-sept","dix-huit","dix-neuf"],NT=["","","vingt","trente","quarante","cinquante","soixante"];
+function mots(n){if(n<20)return NU[n];
+ if(n<70){const d=Math.floor(n/10),u=n%10;return NT[d]+(u?(u===1?" et un":"-"+NU[u]):"")}
+ if(n<80)return "soixante"+(n===71?" et onze":"-"+NU[n-60]);
+ if(n<100)return n===80?"quatre-vingts":"quatre-vingt-"+NU[n-80];
+ if(n<1000){const c=Math.floor(n/100),r=n%100;return (c>1?NU[c]+" ":"")+"cent"+(r?" "+mots(r):(c>1?"s":""))}
+ if(n<1e6){const m=Math.floor(n/1000),r=n%1000;return (m>1?mots(m)+" ":"")+"mille"+(r?" "+mots(r):"")}
+ const m=Math.floor(n/1e6),r=n%1e6;return mots(m)+" million"+(m>1?"s":"")+(r?" "+mots(r):"");}
+const lettres=n=>{const s=n>0?mots(Math.round(n)):"zéro";return s[0].toUpperCase()+s.slice(1)};
 const compteNom=(plan,c)=>(plan.find(x=>x.numero===c)||PLAN0.find(x=>x.numero===c)||{}).intitule||"";
 const autoNumero=(docs,d,nom)=>{const n=docs.filter(x=>x.date===d.date&&x.type===d.type).length+1;
  const b=`${d.date.split("-").reverse().join("")}-${pad(n)}/IC/${nom.toUpperCase().replace(/[^A-Z0-9]/g,"")}`;
@@ -118,40 +132,50 @@ function Crud({title,rows,setRows,fields,blank,addLabel="+ Ajouter",canDelete,so
    <div className="mt-5 flex justify-end gap-2"><Btn kind="ghost" onClick={()=>setEdit(null)}>Annuler</Btn><Btn onClick={save}>Enregistrer</Btn></div></Modal>}
  </Panel>);}
 
-/* ============ 5. FACTURE / PRO-FORMA / BL IMPRIMABLE ============ */
+/* ============ 5. FACTURE / PRO-FORMA / BL IMPRIMABLE (modèle BETNA) ============ */
 const Logo=({size,color=LP})=>(<svg width={size*622/684} height={size} viewBox="0 0 622 684"><path d={LOGO} fill={color} fillRule="evenodd"/></svg>);
-function Print({d,client,site}){
- const F=d.type!=="BL";
+function Print({d,client,site,produits}){
+ const BL=d.type==="BL",F=!BL;
  const titre=d.type==="Pro-forma"?"FACTURE PRO FORMA":F?"FACTURE":"BON DE LIVRAISON";
  const lbl=d.type==="Pro-forma"?"N° de facture pro-forma":F?"N° de facture":"N° de bon de livraison";
- const cols=F?"64px 1fr 110px 125px":"64px 1fr 100px",dense=d.lignes.length>12;
+ const cols=F?"64px 1fr 110px 125px":"64px 1fr 105px 120px 130px",dense=d.lignes.length>12;
  const cell=(a,first,bold)=>({padding:dense?"3px 8px":"6px 8px",textAlign:a,fontWeight:bold?700:400,borderLeft:first?"none":`1px solid ${P}66`});
+ const box={border:`1px solid ${P}`};
+ /* colisage et litres automatiques pour le BL */
+ const info=l=>{const p=(produits||[]).find(x=>"P:"+x.id===l.ref);if(!p)return {colis:"",lit:""};
+  const g=l.tarif==="Gros"&&p.unitesCarton>0,v=parseFloat(String(p.conditionnement).replace(",","."))||0;
+  return {colis:g?"Carton":v>=100?"Fût":v>=4?"Bidon":"Bouteille",lit:nb2(l.qte*v*(g?p.unitesCarton:1))};};
  return (<div id="print-area" className="relative mx-auto flex flex-col bg-white text-black" style={{width:794,height:1122,overflow:"hidden",fontFamily:"Arial,sans-serif",fontSize:dense?11.5:12.5}}>
   <div style={{position:"absolute",left:0,right:0,top:300,display:"flex",justifyContent:"center",opacity:.09,pointerEvents:"none"}}><Logo size={560} color="#6b6b6b"/></div>
   <div style={{position:"relative",padding:"20px 0 0 38px",height:122}}><div style={{display:"inline-flex",flexDirection:"column",alignItems:"center"}}>
-   <Logo size={62}/><p style={{marginTop:5,fontSize:15.5,fontWeight:800,color:LN,lineHeight:1}}>INÉDIT CONTRACTOR</p><p style={{marginTop:3,fontSize:7,letterSpacing:3.2,color:LP}}>AU-DELÀ DES LIMITES</p></div></div>
+   <Logo size={62}/><p style={{marginTop:5,fontSize:15.5,fontWeight:800,color:LN,lineHeight:1}}>INÉDIT CONTRACTOR</p><p style={{marginTop:3,fontSize:7,letterSpacing:2,color:LP}}>Au-delà des limites</p></div></div>
   <div style={{height:7,background:P}}/>
   <div className="relative flex justify-between px-10 pt-3 text-[12px]"><span>Distributeur agréé <b>SHELL</b> au Tchad</span><b>NIF : {C.nif}</b></div>
   <div className="relative flex flex-1 flex-col px-10 pb-2 pt-3">
    <h2 className="pb-1 text-center text-[26px] font-bold" style={{color:P,borderBottom:`2px solid ${P}`}}>{titre}</h2>
    <div className="mt-3 flex items-start justify-between"><div><p className="text-[12px] font-semibold text-slate-600">Client :</p><p className="text-[16px] font-bold uppercase">{client?.nom??"—"}</p></div>
-    {site&&<p className="text-right text-[11px] text-slate-600">Site : <b>{site.code}</b><br/>{site.nom}</p>}</div>
-   <div className="mt-3" style={{border:`1px solid ${P}`}}><div className="flex justify-between px-3 py-1 text-[12px] font-bold text-white" style={{background:P}}><span>{lbl}</span><span>Date</span></div>
+    {site&&<p className="text-right text-[11px] text-slate-600">Site : <b>{site.code}</b><br/>{site.nom}{d.service&&<><br/>Service : <b>{d.service}</b></>}</p>}</div>
+   <div className="mt-3" style={box}><div className="flex justify-between px-3 py-1 text-[12px] font-bold text-white" style={{background:P}}><span>{lbl}</span><span>Date</span></div>
     <div className="flex justify-between px-3 py-1.5 font-semibold"><span>{d.numero}</span><span>{fmtDate(d.date)}</span></div></div>
-   <div className="mt-4" style={{border:`1px solid ${P}`}}>
+   <div className="mt-4" style={box}>
     <div className="text-[12px] font-bold text-white" style={{display:"grid",gridTemplateColumns:cols,background:P}}>
-     <div style={cell("center",1)}>Quantité</div><div style={cell("left")}>Description</div><div style={cell("right")}>Prix unitaire</div>{F&&<div style={cell("right")}>Montant total</div>}</div>
-    {d.lignes.map((l,i)=>(<div key={i} className="text-[13px]" style={{display:"grid",gridTemplateColumns:cols,background:i%2?"#F3F4F6":"white"}}>
-     <div style={cell("center",1)}>{pad(l.qte)}</div><div style={cell("left")}>{l.designation}</div><div style={cell("right")}>{nb(l.pu)}</div>{F&&<div style={cell("right",0,1)}>{nb(l.qte*l.pu)}</div>}</div>))}
-    <div className="grid grid-cols-[1fr_250px]" style={{borderTop:`1px solid ${P}`}}><div/><div>
+     <div style={cell("center",1)}>Quantité</div><div style={cell("left")}>Description</div>
+     {F?<><div style={cell("right")}>Prix unitaire</div><div style={cell("right")}>Montant Total</div></>:<><div style={cell("center")}>Colisage</div><div style={cell("center")}>Quantité en litre</div><div style={cell("left")}>Remarque</div></>}</div>
+    {d.lignes.map((l,i)=>{const n=info(l);return (<div key={i} className="text-[13px]" style={{display:"grid",gridTemplateColumns:cols,background:i%2?"#EBE7F0":"white"}}>
+     <div style={cell("center",1)}>{pad(l.qte)}</div><div style={cell("left")}>{l.designation}</div>
+     {F?<><div style={cell("right")}>{nb(l.pu)}</div><div style={cell("right",0,1)}>{nb(l.qte*l.pu)}</div></>
+      :<><div style={cell("center")}>{n.colis}</div><div style={cell("center")}>{n.lit}</div><div style={cell("left")}>{l.remarque||""}</div></>}</div>)})}
+    {F&&<div className="grid grid-cols-[1fr_250px]" style={{borderTop:`1px solid ${P}`}}><div/><div>
      {d.tva&&<><div className="flex justify-between px-3 py-1"><span>Montant HT</span><span>{nb(ht(d))}</span></div><div className="flex justify-between px-3 py-1"><span>TVA {TVA} %</span><span>{nb(tva(d))}</span></div></>}
-     <div className="flex justify-between px-3 py-2 text-[13px] font-bold text-white" style={{background:P}}><span>{d.tva?"Montant total TTC":"Montant total"}</span><span>{nb(tot(d))}</span></div></div></div></div>
-   {F&&<><p className="mt-3 text-[12px]">Conditions de règlement : {d.conditions||"Chèque / Espèces / Virement"}</p>
-    <div className="flex items-end justify-between pt-3 text-[11px]"><div>{C.banques.map(([b,n])=><p key={b} style={{lineHeight:1.45}}>{b} : {n}</p>)}</div>
-     <div className="w-60 text-center"><p>La Direction Commerciale</p><div style={{height:70,borderBottom:"1px solid #444"}}/></div></div></>}
-   {!F&&<div className="mt-6 flex justify-between text-[11px]">
-    <div style={{width:"48%",border:"1px solid #000",padding:12}}><p><b>Observations :</b> Produits livrés en bon état</p><p className="mt-8"><b>Signature du client :</b></p><div style={{height:50}}/></div>
-    <div style={{width:"48%",border:"1px solid #000",padding:12,textAlign:"center"}}><p>La Direction Commerciale</p><div style={{height:80}}/></div></div>}
+     <div className="flex justify-between px-3 py-2 text-[13px] font-bold text-white" style={{background:P}}><span>{d.tva?"Montant total TTC":"Montant total"}</span><span>{nb(tot(d))}</span></div></div></div>}
+   </div>
+   {F&&<><p className="mt-4 text-[13px] font-bold">Montant total en franc CFA : {lettres(tot(d))}</p>
+    <p className="mt-3 text-[12px]">Conditions de règlement : {d.conditions||"Chèque / Espèces / Virement"}</p>
+    <div className="flex items-start justify-between pt-4 text-[11px]"><div><p className="italic" style={{fontSize:12.5,marginBottom:3}}>Inédit Contractor Banques</p>{C.banques.map(([b,n])=><p key={b} style={{lineHeight:1.5}}>{b} : {n}</p>)}</div>
+     <div style={{width:270}}><p className="font-bold" style={{fontSize:12.5}}>Le Directeur Commercial</p><div style={{height:62,borderBottom:"1px solid #333",marginTop:8}}/></div></div></>}
+   {BL&&<div className="mt-8 flex justify-between gap-6 text-[12px]">
+    <div style={{...box,width:"48%",height:150,padding:10,textAlign:"center"}}><p><b>Observations :</b> Produits livrés en bon état</p><p style={{marginTop:14}} className="font-bold">Signature du client :</p></div>
+    <div style={{...box,width:"48%",height:150,padding:10,textAlign:"center"}}><p>La Direction Commerciale</p></div></div>}
   </div>
   <div className="relative" style={{borderTop:`3px solid ${P}`,padding:"9px 20px 10px",fontSize:9.5,textAlign:"center"}}>
    <p><b>{C.tel}</b> &nbsp;|&nbsp; INÉDIT Contractor &nbsp;|&nbsp; <b>{C.email}</b></p>
@@ -211,11 +235,15 @@ function Admin({s}){
    blank={()=>({id:uid(),nom:"",poste:"",tel:"",siteId:"",salaire:0})}/>
   <Panel title="Maintenance"><Btn kind="danger" onClick={reset}>Réinitialiser toutes les données</Btn></Panel></div>);}
 
-/* ---- Gestion commerciale (avec services auto-service) ---- */
+/* ---- Gestion commerciale (services auto-service séparés) ---- */
 function Commercial({s}){
- const empty=()=>({id:uid(),type:"Facture",numero:"",date:today(),clientId:"",siteId:s.sites[0]?.id??"",lignes:[{ref:"",designation:"",qte:1,pu:0,tarif:"Détail"}],conditions:"Chèque / Espèces / Virement",stock:false,tva:false});
+ const ligneVide=()=>({ref:"",designation:"",qte:1,pu:0,tarif:"Détail",remarque:""});
+ const empty=()=>({id:uid(),type:"Facture",numero:"",date:today(),clientId:"",siteId:s.sites[0]?.id??"",service:"",lignes:[ligneVide()],conditions:"Chèque / Espèces / Virement",stock:false,tva:false,payer:false,mode:"Espèces",banque:""});
  const [f,setF]=useState(empty),[editing,setEditing]=useState(false),[view,setView]=useState(null),[filtre,setFiltre]=useState("Tous"),[q,setQ]=useState(""),[nv,setNv]=useState(null);
  const cl=id=>s.clients.find(c=>c.id===id),si=id=>s.sites.find(x=>x.id===id);
+ const isAut=id=>(si(id)?.code||"").startsWith("INE-AUT");
+ const auto=isAut(f.siteId),BL=f.type==="BL";
+ const aDesLignes=()=>f.lignes.some(l=>l.designation.trim());
  const setL=(i,p)=>setF(x=>({...x,lignes:x.lignes.map((l,j)=>j===i?{...l,...p}:l)}));
  const pick=(i,ref)=>{
   if(ref.startsWith("P:")){const p=s.produits.find(x=>"P:"+x.id===ref);p&&setL(i,{ref,designation:p.nom,pu:p.prixDetail,tarif:"Détail"})}
@@ -223,10 +251,16 @@ function Commercial({s}){
   else setL(i,{ref:"",designation:"",pu:0});};
  const setTarif=(i,t)=>{const p=s.produits.find(x=>"P:"+x.id===f.lignes[i].ref);if(!p)return;const g=t==="Gros";
   setL(i,{tarif:t,pu:g?p.prixGros:p.prixDetail,designation:g&&p.unitesCarton>0?`${p.nom} (carton de ${p.unitesCarton})`:p.nom});};
- const auto=(si(f.siteId)?.code||"").startsWith("INE-AUT");
+ /* changer de service ou de site : chaque service = un document séparé */
+ const changeService=t=>{if(t===f.service)return;if(aDesLignes()&&!confirm("Changer de service vide les lignes en cours (chaque service a son propre document). Continuer ?"))return;setF(x=>({...x,service:t,lignes:[ligneVide()]}));};
+ const changeSite=id=>{const a=isAut(id);
+  if(a!==auto&&aDesLignes()&&!confirm("Changer de site vide les lignes en cours. Continuer ?"))return;
+  setF(x=>({...x,siteId:id,service:a?(x.service||"Vidange"):"",lignes:a!==auto?[ligneVide()]:x.lignes}));};
  const groupes=[...new Set(s.services.map(v=>v.groupe||"Autres services"))];
  const optProduits=<optgroup label="Produits (huiles pour vidange, lubrifiants)">{s.produits.map(p=><option key={p.id} value={"P:"+p.id}>{p.code} - {p.nom}</option>)}</optgroup>;
- const optServices=groupes.map(g=><optgroup key={g} label={"Service – "+g}>{s.services.filter(v=>(v.groupe||"Autres services")===g).map(v=><option key={v.id} value={"S:"+v.id}>{v.code} - {v.nom}</option>)}</optgroup>);
+ const svTab=auto&&f.service&&f.service!=="Vidange"?s.services.filter(v=>tabOf(v.groupe)===f.service):[];
+ const optServices=(auto?[...new Set(svTab.map(v=>v.groupe||"Autres services"))]:groupes).map(g=><optgroup key={g} label={"Service – "+g}>{(auto?svTab:s.services).filter(v=>(v.groupe||"Autres services")===g).map(v=><option key={v.id} value={"S:"+v.id}>{v.code} - {v.nom}</option>)}</optgroup>);
+ const options=!auto?<>{optProduits}{optServices}</>:f.service==="Vidange"?optProduits:optServices;
  const save=(print)=>{
   if(!f.clientId){alert("Sélectionnez un client.");return}
   if(!si(f.siteId)){alert("Sélectionnez un site.");return}
@@ -234,10 +268,13 @@ function Commercial({s}){
   if(!lignes.length){alert("Ajoutez au moins une ligne.");return}
   const numero=f.numero.trim()||autoNumero(s.docs,f,cl(f.clientId).nom);
   if(s.docs.some(d=>d.numero===numero&&d.id!==f.id)){alert("Ce numéro existe déjà.");return}
-  const doc={...f,numero,lignes};
+  const doc={...f,numero,lignes,service:auto?f.service:""};
   s.setDocs(p=>editing?p.map(d=>d.id===doc.id?doc:d):[...p,doc]);
+  /* règlement enregistré en même temps que la facture (par service) */
+  if(!editing&&doc.type==="Facture"&&f.payer&&tot(doc)>0)
+   s.setReglements(p=>[...p,{id:uid(),date:doc.date,clientId:doc.clientId,montant:tot(doc),mode:f.mode,banque:f.mode==="Espèces"?"":f.banque,docId:doc.id}]);
   if(print)setView(doc);setF(empty());setEditing(false);};
- const edit=d=>{setF({...d,lignes:d.lignes.map(l=>({...l}))});setEditing(true);window.scrollTo({top:0,behavior:"smooth"})};
+ const edit=d=>{setF({...empty(),...d,lignes:d.lignes.map(l=>({...l}))});setEditing(true);window.scrollTo({top:0,behavior:"smooth"})};
  const del=d=>{if(s.reglements.some(r=>r.docId===d.id)){alert("Des règlements sont liés à ce document.");return}if(confirm(`Supprimer ${d.numero} ?`))s.setDocs(p=>p.filter(x=>x.id!==d.id))};
  const conv=d=>{if(!confirm(`Créer une facture à partir de ${d.numero} ?`))return;
   const n={...d,id:uid(),type:"Facture",stock:false,lignes:d.lignes.map(l=>({...l}))};n.numero=autoNumero(s.docs,n,cl(d.clientId)?.nom??"");s.setDocs(p=>[...p,n])};
@@ -252,30 +289,37 @@ function Commercial({s}){
     <label className="text-xs text-slate-600">Type<select className={inp+" mt-1"} value={f.type} onChange={e=>setF({...f,type:e.target.value,stock:e.target.value==="BL"})}><option value="Pro-forma">Devis / Pro-forma</option><option value="Facture">Facture</option><option value="BL">Bon de livraison</option></select></label>
     <label className="text-xs text-slate-600">Numéro (vide = automatique)<input className={inp+" mt-1"} value={f.numero} onChange={e=>setF({...f,numero:e.target.value})}/></label>
     <label className="text-xs text-slate-600">Date<input type="date" className={inp+" mt-1"} value={f.date} onChange={e=>setF({...f,date:e.target.value})}/></label>
-    <label className="text-xs text-slate-600">Site (code)<select className={inp+" mt-1"} value={f.siteId} onChange={e=>setF({...f,siteId:e.target.value})}><option value="">— Site —</option>{s.sites.map(x=><option key={x.id} value={x.id}>{x.code} - {x.nom}</option>)}</select></label>
+    <label className="text-xs text-slate-600">Site (code)<select className={inp+" mt-1"} value={f.siteId} onChange={e=>changeSite(e.target.value)}><option value="">— Site —</option>{s.sites.map(x=><option key={x.id} value={x.id}>{x.code} - {x.nom}</option>)}</select></label>
     <label className="text-xs text-slate-600 sm:col-span-2">Client<select className={inp+" mt-1"} value={f.clientId} onChange={e=>setF({...f,clientId:e.target.value})}><option value="">— Client —</option>{s.clients.map(c=><option key={c.id} value={c.id}>{c.code} - {c.nom}</option>)}</select></label>
     <label className="text-xs text-slate-600 sm:col-span-2">Conditions de règlement<input className={inp+" mt-1"} value={f.conditions} onChange={e=>setF({...f,conditions:e.target.value})}/></label></div>
-   {auto&&<p className="mt-3 rounded-lg bg-violet-50 p-2 text-xs text-violet-800">Site auto-service : les services (lavage, pneumatique…) sont en tête de liste. Pour une vidange, ajoutez l'huile (et le filtre) comme produits : seul le prix des produits est facturé, sans main-d'œuvre.</p>}
+   {auto&&<div className="mt-4"><p className="mb-2 text-xs font-semibold text-slate-600">Service de l'auto-service (un document séparé par service)</p>
+    <div className="flex flex-wrap gap-2">{SERV_TABS.map(t=><button key={t} type="button" onClick={()=>changeService(t)} className={`rounded-lg px-4 py-2 text-sm font-semibold ${f.service===t?"bg-violet-600 text-white":"border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}>{t}</button>)}</div>
+    {f.service==="Vidange"&&<p className="mt-2 rounded-lg bg-violet-50 p-2 text-xs text-violet-800">Vidange : choisissez l'huile (et le filtre) dans la liste des produits. La main-d'œuvre est gratuite : seul le prix des produits est facturé.</p>}</div>}
    <div className="mt-4 space-y-2">
     {f.lignes.map((l,i)=>(<div key={i} className="grid items-center gap-2 lg:grid-cols-[2fr_2fr_90px_60px_110px_110px_80px]">
-     <select className={inp} value={l.ref} onChange={e=>pick(i,e.target.value)}><option value="">— Article libre —</option>{auto?<>{optServices}{optProduits}</>:<>{optProduits}{optServices}</>}</select>
+     <select className={inp} value={l.ref} onChange={e=>pick(i,e.target.value)}><option value="">— Article libre —</option>{options}</select>
      <input className={inp} value={l.designation} placeholder="Description" onChange={e=>setL(i,{designation:e.target.value})}/>
      {l.ref.startsWith("P:")?<select className={inp} value={l.tarif??"Détail"} onChange={e=>setTarif(i,e.target.value)}><option>Détail</option><option>Gros</option></select>:<span className="hidden lg:block"/>}
      <input type="number" min={0} className={inp} value={l.qte} onChange={e=>setL(i,{qte:Number(e.target.value)})}/>
-     <input type="number" min={0} className={inp} value={l.pu} onChange={e=>setL(i,{pu:Number(e.target.value)})}/>
-     <span className="text-sm font-semibold">{fcfa(l.qte*l.pu)}</span>
+     {BL?<input className={inp+" lg:col-span-2"} value={l.remarque||""} placeholder="Remarque" onChange={e=>setL(i,{remarque:e.target.value})}/>
+      :<><input type="number" min={0} className={inp} value={l.pu} onChange={e=>setL(i,{pu:Number(e.target.value)})}/><span className="text-sm font-semibold">{fcfa(l.qte*l.pu)}</span></>}
      <Btn small kind="danger" onClick={()=>setF(x=>({...x,lignes:x.lignes.length>1?x.lignes.filter((_,j)=>j!==i):x.lignes}))}>Supprimer</Btn></div>))}</div>
    <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-    <div className="flex flex-wrap gap-2"><Btn kind="ghost" onClick={()=>setF(x=>({...x,lignes:[...x.lignes,{ref:"",designation:"",qte:1,pu:0,tarif:"Détail"}]}))}>+ Ajouter une ligne</Btn>
+    <div className="flex flex-wrap gap-2"><Btn kind="ghost" onClick={()=>setF(x=>({...x,lignes:[...x.lignes,ligneVide()]}))}>+ Ajouter une ligne</Btn>
      <Btn kind="ghost" onClick={()=>setNv({code:"",nom:"",groupe:"",prix:0})}>+ Nouveau service</Btn></div>
-    {f.tva?<p className="text-sm font-bold">HT {fcfa(total)} + TVA {fcfa(Math.round(total*TVA/100))} = TTC {fcfa(total+Math.round(total*TVA/100))}</p>:<p className="text-lg font-bold">Total : {fcfa(total)}</p>}</div>
+    {BL?<p className="text-sm text-slate-500">Le bon de livraison ne montre ni prix ni montant.</p>:f.tva?<p className="text-sm font-bold">HT {fcfa(total)} + TVA {fcfa(Math.round(total*TVA/100))} = TTC {fcfa(total+Math.round(total*TVA/100))}</p>:<p className="text-lg font-bold">Total : {fcfa(total)}</p>}</div>
    <label className="mt-3 flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={!!f.stock} onChange={e=>setF({...f,stock:e.target.checked})}/>Sortie de stock (cochez si ce document sort les produits du stock ; évitez de cocher à la fois le BL et sa facture)</label>
-   <label className="mt-2 flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={!!f.tva} onChange={e=>setF({...f,tva:e.target.checked})}/>Appliquer la TVA ({TVA} %)</label>
+   {!BL&&<label className="mt-2 flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" checked={!!f.tva} onChange={e=>setF({...f,tva:e.target.checked})}/>Appliquer la TVA ({TVA} %)</label>}
+   {f.type==="Facture"&&!editing&&<div className="mt-3 rounded-lg border border-slate-200 p-3">
+    <label className="flex items-center gap-2 text-sm font-medium text-slate-700"><input type="checkbox" checked={!!f.payer} onChange={e=>setF({...f,payer:e.target.checked})}/>Règlement reçu maintenant (enregistré avec cette facture{auto&&f.service?` – service ${f.service}`:""})</label>
+    {f.payer&&<div className="mt-2 grid gap-3 sm:grid-cols-2">
+     <label className="text-xs text-slate-600">Mode de règlement<select className={inp+" mt-1"} value={f.mode} onChange={e=>setF({...f,mode:e.target.value})}>{MODES.map(m=><option key={m.value}>{m.value}</option>)}</select></label>
+     {f.mode!=="Espèces"&&<label className="text-xs text-slate-600">Banque<select className={inp+" mt-1"} value={f.banque} onChange={e=>setF({...f,banque:e.target.value})}><option value="">— Banque —</option>{BANK_OPTS.map(b=><option key={b.value}>{b.value}</option>)}</select></label>}</div>}</div>}
    <div className="mt-4 flex flex-wrap gap-2"><Btn onClick={()=>save(false)}>{editing?"Enregistrer les modifications":"Enregistrer"}</Btn><Btn kind="success" onClick={()=>save(true)}>Enregistrer et imprimer</Btn>{editing&&<Btn kind="ghost" onClick={()=>{setF(empty());setEditing(false)}}>Annuler</Btn>}</div>
   </Panel>
   <Panel title="Historique des documents" right={<><select className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm" value={filtre} onChange={e=>setFiltre(e.target.value)}><option value="Tous">Tous</option><option value="Pro-forma">Pro-forma</option><option value="Facture">Factures</option><option value="BL">BL</option></select><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Rechercher…" className="w-40 rounded-lg border border-slate-300 px-3 py-1.5 text-sm"/></>}>
-   <Table cols={["Numéro","Type","Date","Client","Site","Montant","Actions"]} empty="Aucun document enregistré."
-    rows={list.map(d=>[d.numero,lab[d.type],fmtDate(d.date),cl(d.clientId)?.nom??"—",si(d.siteId)?.code??"—",<b>{fcfa(tot(d))}</b>,
+   <Table cols={["Numéro","Type","Date","Client","Site","Service","Montant","Actions"]} empty="Aucun document enregistré."
+    rows={list.map(d=>[d.numero,lab[d.type],fmtDate(d.date),cl(d.clientId)?.nom??"—",si(d.siteId)?.code??"—",d.service||"—",d.type==="BL"?"—":<b>{fcfa(tot(d))}</b>,
      <div className="flex gap-1.5"><Btn small kind="success" onClick={()=>setView(d)}>Voir / Imprimer</Btn><Btn small kind="ghost" onClick={()=>edit(d)}>Modifier</Btn>{d.type==="Pro-forma"&&<Btn small kind="ghost" onClick={()=>conv(d)}>→ Facture</Btn>}<Btn small kind="danger" onClick={()=>del(d)}>Supprimer</Btn></div>])}/></Panel>
   <Crud title="Règlements clients" rows={s.reglements} setRows={s.setReglements} addLabel="+ Enregistrer un règlement" sort={(a,b)=>b.date.localeCompare(a.date)}
    fields={[{key:"date",label:"Date",type:"date",required:true},{key:"clientId",label:"Client",type:"select",required:true,options:s.clients.map(c=>({value:c.id,label:`${c.code} - ${c.nom}`}))},{key:"montant",label:"Montant",type:"number",money:true,required:true},{key:"mode",label:"Mode",type:"select",options:MODES},{key:"banque",label:"Banque (si chèque / virement)",type:"select",options:BANK_OPTS},{key:"docId",label:"Facture concernée (facultatif)",type:"select",options:s.docs.filter(d=>d.type==="Facture").map(d=>({value:d.id,label:d.numero}))}]}
@@ -285,13 +329,13 @@ function Commercial({s}){
   {nv&&<Modal title="Nouveau service" onClose={()=>setNv(null)}>
    <div className="grid gap-3 sm:grid-cols-2">
     <label className="text-xs text-slate-600">Code *<input className={inp+" mt-1"} value={nv.code} onChange={e=>setNv({...nv,code:e.target.value})}/></label>
-    <label className="text-xs text-slate-600">Groupe (ex. Lavage, Pneumatique)<input className={inp+" mt-1"} list="grp" value={nv.groupe} onChange={e=>setNv({...nv,groupe:e.target.value})}/><datalist id="grp">{groupes.map(g=><option key={g} value={g}/>)}</datalist></label>
+    <label className="text-xs text-slate-600">Groupe (ex. Lavage, Pneumatique, Habitacle)<input className={inp+" mt-1"} list="grp" value={nv.groupe} onChange={e=>setNv({...nv,groupe:e.target.value})}/><datalist id="grp">{groupes.map(g=><option key={g} value={g}/>)}</datalist></label>
     <label className="text-xs text-slate-600 sm:col-span-2">Désignation *<input className={inp+" mt-1"} value={nv.nom} onChange={e=>setNv({...nv,nom:e.target.value})}/></label>
     <label className="text-xs text-slate-600">Tarif (FCFA)<input type="number" className={inp+" mt-1"} value={nv.prix} onChange={e=>setNv({...nv,prix:e.target.value})}/></label></div>
    <div className="mt-5 flex justify-end gap-2"><Btn kind="ghost" onClick={()=>setNv(null)}>Annuler</Btn><Btn onClick={addSv}>Ajouter le service</Btn></div></Modal>}
   {view&&<Modal title={`${lab[view.type]} ${view.numero}`} onClose={()=>setView(null)} wide>
    <div className="no-print mb-3 flex gap-2"><Btn onClick={()=>window.print()}>Imprimer / PDF</Btn><Btn kind="ghost" onClick={()=>{const d=view;setView(null);edit(d)}}>Modifier</Btn></div>
-   <div className="overflow-x-auto border border-slate-200"><Print d={view} client={cl(view.clientId)} site={si(view.siteId)}/></div></Modal>}
+   <div className="overflow-x-auto border border-slate-200"><Print d={view} client={cl(view.clientId)} site={si(view.siteId)} produits={s.produits}/></div></Modal>}
  </div>);}
 
 /* ---- Gestion financière ---- */
