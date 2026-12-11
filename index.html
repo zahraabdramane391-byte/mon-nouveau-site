@@ -136,8 +136,9 @@ function Crud({title,rows,setRows,fields,blank,addLabel="+ Ajouter",canDelete,so
 const Logo=({size,color=LP})=>(<svg width={size*622/684} height={size} viewBox="0 0 622 684"><path d={LOGO} fill={color} fillRule="evenodd"/></svg>);
 function Print({d,client,site,produits}){
  const BL=d.type==="BL",F=!BL;
- const titre=d.type==="Pro-forma"?"FACTURE PRO FORMA":F?"FACTURE":"BON DE LIVRAISON";
- const lbl=d.type==="Pro-forma"?"N° de facture pro-forma":F?"N° de facture":"N° de bon de livraison";
+ const VJ=d.type==="Vente";
+ const titre=VJ?"VENTES DU JOUR – AUTO-SERVICE":d.type==="Pro-forma"?"FACTURE PRO FORMA":F?"FACTURE":"BON DE LIVRAISON";
+ const lbl=VJ?"N° du récapitulatif":d.type==="Pro-forma"?"N° de facture pro-forma":F?"N° de facture":"N° de bon de livraison";
  const cols=F?"64px 1fr 110px 125px":"64px 1fr 105px 120px 130px",dense=d.lignes.length>12;
  const cell=(a,first,bold)=>({padding:dense?"3px 8px":"6px 8px",textAlign:a,fontWeight:bold?700:400,borderLeft:first?"none":`1px solid ${P}66`});
  const box={border:`1px solid ${P}`};
@@ -153,7 +154,7 @@ function Print({d,client,site,produits}){
   <div className="relative flex justify-between px-10 pt-3 text-[12px]"><span>Distributeur agréé <b>SHELL</b> au Tchad</span><b>NIF : {C.nif}</b></div>
   <div className="relative flex flex-1 flex-col px-10 pb-2 pt-3">
    <h2 className="pb-1 text-center text-[26px] font-bold" style={{color:P,borderBottom:`2px solid ${P}`}}>{titre}</h2>
-   <div className="mt-3 flex items-start justify-between"><div><p className="text-[12px] font-semibold text-slate-600">Client :</p><p className="text-[16px] font-bold uppercase">{client?.nom??"—"}</p></div>
+   <div className="mt-3 flex items-start justify-between"><div><p className="text-[12px] font-semibold text-slate-600">Client :</p><p className="text-[16px] font-bold uppercase">{VJ?"Clients de passage":(client?.nom??"—")}</p></div>
     {site&&<p className="text-right text-[11px] text-slate-600">Site : <b>{site.code}</b><br/>{site.nom}{d.service&&<><br/>Service : <b>{d.service}</b></>}</p>}</div>
    <div className="mt-3" style={box}><div className="flex justify-between px-3 py-1 text-[12px] font-bold text-white" style={{background:P}}><span>{lbl}</span><span>Date</span></div>
     <div className="flex justify-between px-3 py-1.5 font-semibold"><span>{d.numero}</span><span>{fmtDate(d.date)}</span></div></div>
@@ -161,18 +162,18 @@ function Print({d,client,site,produits}){
     <div className="text-[12px] font-bold text-white" style={{display:"grid",gridTemplateColumns:cols,background:P}}>
      <div style={cell("center",1)}>Quantité</div><div style={cell("left")}>Description</div>
      {F?<><div style={cell("right")}>Prix unitaire</div><div style={cell("right")}>Montant Total</div></>:<><div style={cell("center")}>Colisage</div><div style={cell("center")}>Quantité en litre</div><div style={cell("left")}>Remarque</div></>}</div>
-    {d.lignes.map((l,i)=>{const n=info(l);return (<div key={i} className="text-[13px]" style={{display:"grid",gridTemplateColumns:cols,background:i%2?"#EBE7F0":"white"}}>
+    {d.lignes.map((l,i)=>{const n=info(l);return (<React.Fragment key={i}>{VJ&&l.service!==d.lignes[i-1]?.service&&<div style={{background:"#d9cde4",padding:"3px 8px",fontWeight:700,fontSize:12}}>{l.service}</div>}<div className="text-[13px]" style={{display:"grid",gridTemplateColumns:cols,background:i%2?"#EBE7F0":"white"}}>
      <div style={cell("center",1)}>{pad(l.qte)}</div><div style={cell("left")}>{l.designation}</div>
      {F?<><div style={cell("right")}>{nb(l.pu)}</div><div style={cell("right",0,1)}>{nb(l.qte*l.pu)}</div></>
-      :<><div style={cell("center")}>{n.colis}</div><div style={cell("center")}>{n.lit}</div><div style={cell("left")}>{l.remarque||""}</div></>}</div>)})}
+      :<><div style={cell("center")}>{n.colis}</div><div style={cell("center")}>{n.lit}</div><div style={cell("left")}>{l.remarque||""}</div></>}</div></React.Fragment>)})}
     {F&&<div className="grid grid-cols-[1fr_250px]" style={{borderTop:`1px solid ${P}`}}><div/><div>
      {d.tva&&<><div className="flex justify-between px-3 py-1"><span>Montant HT</span><span>{nb(ht(d))}</span></div><div className="flex justify-between px-3 py-1"><span>TVA {TVA} %</span><span>{nb(tva(d))}</span></div></>}
      <div className="flex justify-between px-3 py-2 text-[13px] font-bold text-white" style={{background:P}}><span>{d.tva?"Montant total TTC":"Montant total"}</span><span>{nb(tot(d))}</span></div></div></div>}
    </div>
    {F&&<><p className="mt-4 text-[13px] font-bold">Montant total en franc CFA : {lettres(tot(d))}</p>
-    <p className="mt-3 text-[12px]">Conditions de règlement : {d.conditions||"Chèque / Espèces / Virement"}</p>
-    <div className="flex items-start justify-between pt-4 text-[11px]"><div><p className="italic" style={{fontSize:12.5,marginBottom:3}}>Inédit Contractor Banques</p>{C.banques.map(([b,n])=><p key={b} style={{lineHeight:1.5}}>{b} : {n}</p>)}</div>
-     <div style={{width:270}}><p className="font-bold" style={{fontSize:12.5}}>Le Directeur Commercial</p><div style={{height:62,borderBottom:"1px solid #333",marginTop:8}}/></div></div></>}
+    {VJ?<p className="mt-3 text-[12px]">Règlement : {(d.paiements||[]).map(p=>p.mode+(p.banque?" "+p.banque:"")+" : "+nb(p.montant)).join("  ·  ")||"—"}</p>:<p className="mt-3 text-[12px]">Conditions de règlement : {d.conditions||"Chèque / Espèces / Virement"}</p>}
+    <div className="flex items-start justify-between pt-4 text-[11px]">{VJ?<div/>:<div><p className="italic" style={{fontSize:12.5,marginBottom:3}}>Inédit Contractor Banques</p>{C.banques.map(([b,n])=><p key={b} style={{lineHeight:1.5}}>{b} : {n}</p>)}</div>}
+     <div style={{width:270}}><p className="font-bold" style={{fontSize:12.5}}>{VJ?"Le Responsable du site":"Le Directeur Commercial"}</p><div style={{height:62,borderBottom:"1px solid #333",marginTop:8}}/></div></div></>}
    {BL&&<div className="mt-8 flex justify-between gap-6 text-[12px]">
     <div style={{...box,width:"48%",height:150,padding:10,textAlign:"center"}}><p><b>Observations :</b> Produits livrés en bon état</p><p style={{marginTop:14}} className="font-bold">Signature du client :</p></div>
     <div style={{...box,width:"48%",height:150,padding:10,textAlign:"center"}}><p>La Direction Commerciale</p></div></div>}
@@ -183,7 +184,7 @@ function Print({d,client,site,produits}){
 
 /* ============ 6. PAGES ============ */
 function Dashboard({s}){
- const fac=s.docs.filter(d=>d.type==="Facture"),ca=sum(fac.map(tot)),enc=sum(s.reglements.map(r=>r.montant)),dep=sum(s.depenses.map(d=>d.montant));
+ const fac=s.docs.filter(d=>d.type==="Facture"||d.type==="Vente"),ca=sum(fac.map(tot)),enc=sum(s.reglements.map(r=>r.montant)),dep=sum(s.depenses.map(d=>d.montant));
  const sm=useMemo(()=>stockMap(s.produits,s.docs,s.mouvements),[s.produits,s.docs,s.mouvements]);
  const bas=s.produits.filter(p=>sm[p.id].a<=(p.seuil??5)).length,an=new Date().getFullYear();
  const parMois=MOIS.map((m,i)=>({label:m,value:sum(fac.filter(d=>+d.date.slice(0,4)===an&&+d.date.slice(5,7)-1===i).map(tot))}));
@@ -275,11 +276,12 @@ function Commercial({s}){
    s.setReglements(p=>[...p,{id:uid(),date:doc.date,clientId:doc.clientId,montant:tot(doc),mode:f.mode,banque:f.mode==="Espèces"?"":f.banque,docId:doc.id}]);
   if(print)setView(doc);setF(empty());setEditing(false);};
  const edit=d=>{setF({...empty(),...d,lignes:d.lignes.map(l=>({...l}))});setEditing(true);window.scrollTo({top:0,behavior:"smooth"})};
- const del=d=>{if(s.reglements.some(r=>r.docId===d.id)){alert("Des règlements sont liés à ce document.");return}if(confirm(`Supprimer ${d.numero} ?`))s.setDocs(p=>p.filter(x=>x.id!==d.id))};
+ const del=d=>{if(d.type==="Vente"){if(confirm(`Supprimer ${d.numero} et ses règlements ?`)){s.setDocs(p=>p.filter(x=>x.id!==d.id));s.setReglements(p=>p.filter(x=>x.docId!==d.id))}return}
+  if(s.reglements.some(r=>r.docId===d.id)){alert("Des règlements sont liés à ce document.");return}if(confirm(`Supprimer ${d.numero} ?`))s.setDocs(p=>p.filter(x=>x.id!==d.id))};
  const conv=d=>{if(!confirm(`Créer une facture à partir de ${d.numero} ?`))return;
   const n={...d,id:uid(),type:"Facture",stock:false,lignes:d.lignes.map(l=>({...l}))};n.numero=autoNumero(s.docs,n,cl(d.clientId)?.nom??"");s.setDocs(p=>[...p,n])};
  const list=s.docs.filter(d=>filtre==="Tous"||d.type===filtre).filter(d=>!q||(d.numero+(cl(d.clientId)?.nom??"")).toLowerCase().includes(q.toLowerCase())).sort((a,b)=>b.date.localeCompare(a.date));
- const total=sum(f.lignes.map(l=>l.qte*l.pu)),lab={"Pro-forma":"Devis / Pro-forma",Facture:"Facture",BL:"Bon de livraison"};
+ const total=sum(f.lignes.map(l=>l.qte*l.pu)),lab={"Pro-forma":"Devis / Pro-forma",Facture:"Facture",BL:"Bon de livraison",Vente:"Ventes du jour"};
  const addSv=()=>{if(!nv.code||!nv.nom){alert("Code et désignation obligatoires.");return}
   s.setServices(p=>[...p,{id:nv.code,code:nv.code,nom:nv.nom,groupe:nv.groupe||"Autres services",prix:Number(nv.prix)||0}]);setNv(null)};
  const situation=s.clients.map(c=>({c,fac:sum(s.docs.filter(d=>d.type==="Facture"&&d.clientId===c.id).map(tot)),reg:sum(s.reglements.filter(r=>r.clientId===c.id).map(r=>r.montant))})).filter(x=>x.fac||x.reg);
@@ -317,10 +319,10 @@ function Commercial({s}){
      {f.mode!=="Espèces"&&<label className="text-xs text-slate-600">Banque<select className={inp+" mt-1"} value={f.banque} onChange={e=>setF({...f,banque:e.target.value})}><option value="">— Banque —</option>{BANK_OPTS.map(b=><option key={b.value}>{b.value}</option>)}</select></label>}</div>}</div>}
    <div className="mt-4 flex flex-wrap gap-2"><Btn onClick={()=>save(false)}>{editing?"Enregistrer les modifications":"Enregistrer"}</Btn><Btn kind="success" onClick={()=>save(true)}>Enregistrer et imprimer</Btn>{editing&&<Btn kind="ghost" onClick={()=>{setF(empty());setEditing(false)}}>Annuler</Btn>}</div>
   </Panel>
-  <Panel title="Historique des documents" right={<><select className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm" value={filtre} onChange={e=>setFiltre(e.target.value)}><option value="Tous">Tous</option><option value="Pro-forma">Pro-forma</option><option value="Facture">Factures</option><option value="BL">BL</option></select><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Rechercher…" className="w-40 rounded-lg border border-slate-300 px-3 py-1.5 text-sm"/></>}>
+  <Panel title="Historique des documents" right={<><select className="rounded-lg border border-slate-300 px-2 py-1.5 text-sm" value={filtre} onChange={e=>setFiltre(e.target.value)}><option value="Tous">Tous</option><option value="Pro-forma">Pro-forma</option><option value="Facture">Factures</option><option value="BL">BL</option><option value="Vente">Ventes du jour</option></select><input value={q} onChange={e=>setQ(e.target.value)} placeholder="Rechercher…" className="w-40 rounded-lg border border-slate-300 px-3 py-1.5 text-sm"/></>}>
    <Table cols={["Numéro","Type","Date","Client","Site","Service","Montant","Actions"]} empty="Aucun document enregistré."
     rows={list.map(d=>[d.numero,lab[d.type],fmtDate(d.date),cl(d.clientId)?.nom??"—",si(d.siteId)?.code??"—",d.service||"—",d.type==="BL"?"—":<b>{fcfa(tot(d))}</b>,
-     <div className="flex gap-1.5"><Btn small kind="success" onClick={()=>setView(d)}>Voir / Imprimer</Btn><Btn small kind="ghost" onClick={()=>edit(d)}>Modifier</Btn>{d.type==="Pro-forma"&&<Btn small kind="ghost" onClick={()=>conv(d)}>→ Facture</Btn>}<Btn small kind="danger" onClick={()=>del(d)}>Supprimer</Btn></div>])}/></Panel>
+     <div className="flex gap-1.5"><Btn small kind="success" onClick={()=>setView(d)}>Voir / Imprimer</Btn>{d.type!=="Vente"&&<Btn small kind="ghost" onClick={()=>edit(d)}>Modifier</Btn>}{d.type==="Pro-forma"&&<Btn small kind="ghost" onClick={()=>conv(d)}>→ Facture</Btn>}<Btn small kind="danger" onClick={()=>del(d)}>Supprimer</Btn></div>])}/></Panel>
   <Crud title="Règlements clients" rows={s.reglements} setRows={s.setReglements} addLabel="+ Enregistrer un règlement" sort={(a,b)=>b.date.localeCompare(a.date)}
    fields={[{key:"date",label:"Date",type:"date",required:true},{key:"clientId",label:"Client",type:"select",required:true,options:s.clients.map(c=>({value:c.id,label:`${c.code} - ${c.nom}`}))},{key:"montant",label:"Montant",type:"number",money:true,required:true},{key:"mode",label:"Mode",type:"select",options:MODES},{key:"banque",label:"Banque (si chèque / virement)",type:"select",options:BANK_OPTS},{key:"docId",label:"Facture concernée (facultatif)",type:"select",options:s.docs.filter(d=>d.type==="Facture").map(d=>({value:d.id,label:d.numero}))}]}
    blank={()=>({id:uid(),date:today(),clientId:"",montant:0,mode:"Espèces",docId:"",banque:""})}/>
@@ -334,8 +336,93 @@ function Commercial({s}){
     <label className="text-xs text-slate-600">Tarif (FCFA)<input type="number" className={inp+" mt-1"} value={nv.prix} onChange={e=>setNv({...nv,prix:e.target.value})}/></label></div>
    <div className="mt-5 flex justify-end gap-2"><Btn kind="ghost" onClick={()=>setNv(null)}>Annuler</Btn><Btn onClick={addSv}>Ajouter le service</Btn></div></Modal>}
   {view&&<Modal title={`${lab[view.type]} ${view.numero}`} onClose={()=>setView(null)} wide>
-   <div className="no-print mb-3 flex gap-2"><Btn onClick={()=>window.print()}>Imprimer / PDF</Btn><Btn kind="ghost" onClick={()=>{const d=view;setView(null);edit(d)}}>Modifier</Btn></div>
+   <div className="no-print mb-3 flex gap-2"><Btn onClick={()=>window.print()}>Imprimer / PDF</Btn>{view.type!=="Vente"&&<Btn kind="ghost" onClick={()=>{const d=view;setView(null);edit(d)}}>Modifier</Btn>}</div>
    <div className="overflow-x-auto border border-slate-200"><Print d={view} client={cl(view.clientId)} site={si(view.siteId)} produits={s.produits}/></div></Modal>}
+ </div>);}
+
+/* ---- Reçu client (ticket, facultatif) ---- */
+function Recu({s,site,onClose}){
+ const [rl,setRl]=useState([]),[ref,setRef]=useState("");
+ const items=[...s.services.map(v=>({ref:"S:"+v.id,designation:v.nom,pu:v.prix})),...s.produits.map(p=>({ref:"P:"+p.id,designation:p.nom,pu:p.prixDetail}))];
+ const add=()=>{const it=items.find(x=>x.ref===ref);if(!it)return;setRl(p=>p.some(l=>l.ref===ref)?p.map(l=>l.ref===ref?{...l,qte:l.qte+1}:l):[...p,{...it,qte:1}])};
+ const total=sum(rl.map(l=>l.qte*l.pu));
+ return (<Modal title="Reçu client (ticket)" onClose={onClose}>
+  <div className="no-print"><div className="flex gap-2"><select className={inp} value={ref} onChange={e=>setRef(e.target.value)}><option value="">— Service ou produit —</option>{items.map(x=><option key={x.ref} value={x.ref}>{x.designation} – {fcfa(x.pu)}</option>)}</select><Btn onClick={add}>+ Ajouter</Btn></div>
+   <div className="mt-3 flex gap-2"><Btn onClick={()=>window.print()} disabled={!rl.length}>Imprimer le reçu</Btn><Btn kind="ghost" onClick={()=>setRl([])}>Vider</Btn></div></div>
+  <div id="print-area" style={{width:300,margin:"16px auto",padding:14,border:"1px dashed #999",background:"#fff",color:"#000",fontFamily:"Arial,sans-serif",fontSize:12}}>
+   <div style={{textAlign:"center"}}><Logo size={34}/><p style={{fontWeight:800,color:LN}}>INÉDIT CONTRACTOR</p><p style={{fontSize:10}}>{site?`${site.code} – ${site.nom}`:""}</p><p style={{fontSize:10}}>{fmtDate(today())}</p></div>
+   <hr style={{margin:"8px 0"}}/>
+   {rl.map(l=><div key={l.ref} style={{display:"flex",justifyContent:"space-between",gap:8,marginBottom:3}}><span>{l.qte} × {l.designation}</span><b>{nb(l.qte*l.pu)}</b></div>)}
+   <hr style={{margin:"8px 0"}}/>
+   <div style={{display:"flex",justifyContent:"space-between",fontWeight:800,fontSize:14}}><span>TOTAL</span><span>{fcfa(total)}</span></div>
+   <p style={{textAlign:"center",marginTop:10,fontSize:10}}>Merci de votre confiance</p></div></Modal>);}
+
+/* ---- Vente du jour (auto-service : clients de passage, sans facture individuelle) ---- */
+function VenteJour({s}){
+ const sitesAut=s.sites.filter(x=>x.code.startsWith("INE-AUT"));
+ const [site,setSite]=useState(sitesAut[0]?.id??""),[date,setDate]=useState(today()),[tab,setTab]=useState("Vidange"),[ligs,setLigs]=useState([]),[pid,setPid]=useState(""),
+  [pay,setPay]=useState({esp:"",chq:"",vir:"",banque:""}),[view,setView]=useState(null),[recu,setRecu]=useState(false);
+ const si=sitesAut.find(x=>x.id===site);
+ const add=(it,n=1)=>setLigs(p=>p.some(l=>l.ref===it.ref)?p.map(l=>l.ref===it.ref?{...l,qte:l.qte+n}:l):[...p,{...it,qte:n}]);
+ const upd=(ref,k,v)=>setLigs(p=>p.map(l=>l.ref===ref?{...l,[k]:v}:l));
+ const nbr=v=>Number(v)||0;
+ const total=sum(ligs.map(l=>l.qte*l.pu)),paid=nbr(pay.esp)+nbr(pay.chq)+nbr(pay.vir),ecart=total-paid;
+ const parService=SERV_TABS.map(t=>({t,n:sum(ligs.filter(l=>l.service===t).map(l=>l.qte)),m:sum(ligs.filter(l=>l.service===t).map(l=>l.qte*l.pu))})).filter(x=>x.n);
+ const svTab=tab==="Vidange"?[]:s.services.filter(v=>tabOf(v.groupe)===tab);
+ const sorted=[...ligs].sort((a,b)=>SERV_TABS.indexOf(a.service)-SERV_TABS.indexOf(b.service));
+ const addProduit=()=>{const p=s.produits.find(x=>x.id===pid);if(!p)return;add({ref:"P:"+p.id,designation:p.nom,pu:p.prixDetail,service:"Vidange",tarif:"Détail"})};
+ const save=()=>{
+  if(!si){alert("Choisissez le site.");return}
+  if(!ligs.length){alert("Ajoutez au moins un service.");return}
+  if((nbr(pay.chq)||nbr(pay.vir))&&!pay.banque){alert("Choisissez la banque pour le chèque ou le virement.");return}
+  if(ecart!==0&&!confirm(`Écart de caisse : ${fcfa(ecart)} (total ${fcfa(total)}, encaissé ${fcfa(paid)}). Enregistrer quand même ?`))return;
+  const n=s.docs.filter(d=>d.type==="Vente"&&d.date===date&&d.siteId===si.id).length+1;
+  const id=uid(),numero=`VJ-${date.split("-").reverse().join("")}-${si.code.slice(-3)}-${pad(n)}`;
+  const paiements=[["Espèces",pay.esp,""],["Chèque",pay.chq,pay.banque],["Virement",pay.vir,pay.banque]].filter(x=>nbr(x[1])>0).map(([mode,m,banque])=>({mode,montant:nbr(m),banque}));
+  const doc={id,type:"Vente",numero,date,siteId:si.id,clientId:"",service:"",lignes:sorted.map(l=>({...l})),tva:false,stock:ligs.some(l=>l.ref.startsWith("P:")),paiements};
+  s.setDocs(p=>[...p,doc]);
+  s.setReglements(p=>[...p,...paiements.map(x=>({id:uid(),date,clientId:"",montant:x.montant,mode:x.mode,banque:x.banque,docId:id,vente:true}))]);
+  setView(doc);setLigs([]);setPay({esp:"",chq:"",vir:"",banque:""});};
+ const jour=s.docs.filter(d=>d.type==="Vente").sort((a,b)=>b.date.localeCompare(a.date));
+ return (<div className="space-y-5">
+  <Panel title="Vente du jour – clients de passage">
+   <div className="grid gap-3 sm:grid-cols-2">
+    <label className="text-xs text-slate-600">Site<select className={inp+" mt-1"} value={site} onChange={e=>setSite(e.target.value)}>{sitesAut.map(x=><option key={x.id} value={x.id}>{x.code} - {x.nom}</option>)}</select></label>
+    <label className="text-xs text-slate-600">Date<input type="date" className={inp+" mt-1"} value={date} onChange={e=>setDate(e.target.value)}/></label></div>
+   <div className="mt-4 flex flex-wrap gap-2">{SERV_TABS.map(t=><button key={t} type="button" onClick={()=>setTab(t)} className={`rounded-lg px-4 py-2 text-sm font-semibold ${tab===t?"bg-violet-600 text-white":"border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"}`}>{t}</button>)}</div>
+   <div className="mt-3">
+    {tab==="Vidange"?<><p className="mb-2 rounded-lg bg-violet-50 p-2 text-xs text-violet-800">Vidange : ajoutez l'huile (et le filtre) utilisés. La main-d'œuvre est gratuite, seul le prix des produits est compté.</p>
+     <div className="flex gap-2"><select className={inp} value={pid} onChange={e=>setPid(e.target.value)}><option value="">— Produit —</option>{s.produits.map(p=><option key={p.id} value={p.id}>{p.code} - {p.nom} – {fcfa(p.prixDetail)}</option>)}</select><Btn onClick={addProduit}>+ 1</Btn></div></>
+     :<div className="grid gap-2 sm:grid-cols-2">{svTab.map(v=>{const q=ligs.find(l=>l.ref==="S:"+v.id)?.qte||0;return (
+      <button key={v.id} type="button" onClick={()=>add({ref:"S:"+v.id,designation:v.nom,pu:v.prix,service:tab,tarif:"Détail"})} className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-left text-sm hover:border-violet-400 hover:bg-violet-50">
+       <span>{v.nom}</span><span className="ml-3 whitespace-nowrap font-bold text-violet-700">{q?`× ${q}  `:""}{v.prix?fcfa(v.prix):"Sur demande"}</span></button>)})}
+      {!svTab.length&&<p className="text-sm text-slate-400">Aucun service dans ce groupe.</p>}</div>}
+    <p className="mt-2 text-xs text-slate-500">Chaque clic sur un service ajoute 1 véhicule. Vous pouvez corriger la quantité dans le tableau ci-dessous.</p></div>
+  </Panel>
+  <Panel title="Récapitulatif de la journée" right={<Btn kind="ghost" onClick={()=>setRecu(true)}>Imprimer un reçu client</Btn>}>
+   <Table cols={["Service","Description","Qté","Prix unitaire","Montant",""]} empty="Aucune vente : cliquez sur un service ci-dessus."
+    rows={sorted.map(l=>[l.service,l.designation,<input type="number" min={0} className={inp+" w-24"} value={l.qte} onChange={e=>upd(l.ref,"qte",Number(e.target.value)||0)}/>,
+     <input type="number" min={0} className={inp+" w-28"} value={l.pu} onChange={e=>upd(l.ref,"pu",Number(e.target.value)||0)}/>,<b>{fcfa(l.qte*l.pu)}</b>,
+     <Btn small kind="danger" onClick={()=>setLigs(p=>p.filter(x=>x.ref!==l.ref))}>Retirer</Btn>])}/>
+   {parService.length>0&&<div className="mt-3 flex flex-wrap gap-3 text-sm">{parService.map(x=><span key={x.t} className="rounded-lg bg-violet-50 px-3 py-1.5 text-violet-800">{x.t} : <b>{x.n}</b> – {fcfa(x.m)}</span>)}</div>}
+   <div className="mt-4 grid gap-3 sm:grid-cols-4">
+    <label className="text-xs text-slate-600">Espèces encaissées<input type="number" className={inp+" mt-1"} value={pay.esp} onChange={e=>setPay({...pay,esp:e.target.value})}/></label>
+    <label className="text-xs text-slate-600">Chèques<input type="number" className={inp+" mt-1"} value={pay.chq} onChange={e=>setPay({...pay,chq:e.target.value})}/></label>
+    <label className="text-xs text-slate-600">Virements<input type="number" className={inp+" mt-1"} value={pay.vir} onChange={e=>setPay({...pay,vir:e.target.value})}/></label>
+    <label className="text-xs text-slate-600">Banque (chèque / virement)<select className={inp+" mt-1"} value={pay.banque} onChange={e=>setPay({...pay,banque:e.target.value})}><option value="">— Banque —</option>{BANK_OPTS.map(b=><option key={b.value}>{b.value}</option>)}</select></label></div>
+   <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+    <div className="flex gap-2"><Btn kind="ghost" onClick={()=>setPay({...pay,esp:String(total)})}>Tout en espèces</Btn></div>
+    <div className="text-right"><p className="text-xs text-slate-500">Total du jour</p><p className="text-xl font-bold text-violet-700">{fcfa(total)}</p>
+     <p className={`text-sm font-medium ${ecart===0?"text-emerald-600":"text-red-600"}`}>{ecart===0?"Caisse juste ✓":`Écart de caisse : ${fcfa(ecart)}`}</p></div></div>
+   <div className="mt-4"><Btn kind="success" onClick={save}>Enregistrer la journée et imprimer</Btn></div>
+  </Panel>
+  <Panel title={`Récapitulatifs enregistrés (${jour.length})`}><Table cols={["Numéro","Date","Site","Total","Règlement","Actions"]} empty="Aucun récapitulatif."
+   rows={jour.map(d=>[d.numero,fmtDate(d.date),d.siteId,<b>{fcfa(tot(d))}</b>,(d.paiements||[]).map(p=>p.mode+" "+nb(p.montant)).join(" · ")||"—",
+    <div className="flex gap-1.5"><Btn small kind="success" onClick={()=>setView(d)}>Voir / Imprimer</Btn><Btn small kind="danger" onClick={()=>{if(confirm(`Supprimer ${d.numero} et ses règlements ?`)){s.setDocs(p=>p.filter(x=>x.id!==d.id));s.setReglements(p=>p.filter(x=>x.docId!==d.id))}}}>Supprimer</Btn></div>])}/></Panel>
+  {view&&<Modal title={`Ventes du jour ${view.numero}`} onClose={()=>setView(null)} wide>
+   <div className="no-print mb-3 flex gap-2"><Btn onClick={()=>window.print()}>Imprimer / PDF</Btn></div>
+   <div className="overflow-x-auto border border-slate-200"><Print d={view} client={null} site={s.sites.find(x=>x.id===view.siteId)} produits={s.produits}/></div></Modal>}
+  {recu&&<Recu s={s} site={si} onClose={()=>setRecu(false)}/>}
  </div>);}
 
 /* ---- Gestion financière ---- */
@@ -364,7 +451,14 @@ function buildEc(s){const out=[],cn=id=>s.clients.find(c=>c.id===id)?.nom??"?";
   if(march)out.push({...b,key:`FA:${d.id}:701`,compte:"701",debit:0,credit:march});
   if(serv)out.push({...b,key:`FA:${d.id}:706`,compte:"706",debit:0,credit:serv});
   if(tv)out.push({...b,key:`FA:${d.id}:TVA`,compte:"4431",debit:0,credit:tv});});
- s.reglements.forEach(r=>{const t=treso(r.mode,r.banque),piece=s.docs.find(d=>d.id===r.docId)?.numero??"Règlement";
+ s.docs.filter(d=>d.type==="Vente").forEach(d=>{const h=ht(d),serv=sum(d.lignes.filter(l=>l.ref.startsWith("S:")).map(l=>l.qte*l.pu)),march=h-serv,pa=d.paiements||[],paid=sum(pa.map(p=>p.montant)),diff=h-paid;
+  const b={date:d.date,journal:"VT",piece:d.numero,libelle:`Ventes du jour ${d.siteId}`};
+  pa.forEach((p,i)=>{const t=treso(p.mode,p.banque);out.push({...b,key:`VJ:${d.id}:P${i}`,compte:t.compte,debit:p.montant,credit:0})});
+  if(diff>0)out.push({...b,key:`VJ:${d.id}:471`,compte:"471",debit:diff,credit:0});
+  if(diff<0)out.push({...b,key:`VJ:${d.id}:471`,compte:"471",debit:0,credit:-diff});
+  if(march)out.push({...b,key:`VJ:${d.id}:701`,compte:"701",debit:0,credit:march});
+  if(serv)out.push({...b,key:`VJ:${d.id}:706`,compte:"706",debit:0,credit:serv});});
+ s.reglements.filter(r=>!r.vente).forEach(r=>{const t=treso(r.mode,r.banque),piece=s.docs.find(d=>d.id===r.docId)?.numero??"Règlement";
   const b={date:r.date,journal:t.journal,piece,libelle:`Règlement ${cn(r.clientId)} (${r.mode}${r.banque?" "+r.banque:""})`};
   out.push({...b,key:`RG:${r.id}`,compte:t.compte,debit:r.montant,credit:0});
   out.push({...b,key:`RG:${r.id}:411`,compte:"411",debit:0,credit:r.montant,tiers:r.clientId});});
@@ -443,7 +537,7 @@ function Rapports({s}){
  const [rap,setRap]=useState("ventes_mois"),[annee,setAnnee]=useState(new Date().getFullYear()),[site,setSite]=useState("");
  const years=useMemo(()=>{const y=new Set([new Date().getFullYear()]);[...s.docs,...s.reglements,...s.depenses].forEach(x=>y.add(+x.date.slice(0,4)));return [...y].sort((a,b)=>b-a)},[s.docs,s.reglements,s.depenses]);
  const inY=d=>+d.slice(0,4)===annee,mI=d=>+d.slice(5,7)-1;
- const fac=s.docs.filter(d=>d.type==="Facture"&&inY(d.date)&&(!site||d.siteId===site)),dep=s.depenses.filter(d=>inY(d.date)&&(!site||d.siteId===site)),reg=s.reglements.filter(r=>inY(r.date));
+ const fac=s.docs.filter(d=>(d.type==="Facture"||d.type==="Vente")&&inY(d.date)&&(!site||d.siteId===site)),dep=s.depenses.filter(d=>inY(d.date)&&(!site||d.siteId===site)),reg=s.reglements.filter(r=>inY(r.date));
  const top=(m,n=12)=>Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,n).map(([label,value])=>({label,value}));
  let data=[],titre="",color="bg-violet-600";
  if(rap==="ventes_mois"){titre=`Ventes facturées par mois – ${annee}`;data=MOIS.map((m,i)=>({label:m,value:sum(fac.filter(d=>mI(d.date)===i).map(tot))}))}
@@ -451,7 +545,7 @@ function Rapports({s}){
  else if(rap==="dep_mois"){titre=`Dépenses par mois – ${annee}`;color="bg-amber-500";data=MOIS.map((m,i)=>({label:m,value:sum(dep.filter(d=>mI(d.date)===i).map(d=>d.montant))}))}
  else if(rap==="ventes_site"){titre=`Ventes par site – ${annee}`;data=s.sites.map(x=>({label:x.code,value:sum(fac.filter(d=>d.siteId===x.id).map(tot))}))}
  else if(rap==="ventes_produit"){titre=`Ventes par produit / service – ${annee}`;const m={};fac.forEach(d=>d.lignes.forEach(l=>{const k=l.ref?l.ref.slice(2):l.designation.slice(0,12);m[k]=(m[k]||0)+l.qte*l.pu}));data=top(m)}
- else if(rap==="ventes_client"){titre=`Ventes par client (top 12) – ${annee}`;const m={};fac.forEach(d=>{const n=s.clients.find(c=>c.id===d.clientId)?.nom??"?";m[n]=(m[n]||0)+tot(d)});data=top(m)}
+ else if(rap==="ventes_client"){titre=`Ventes par client (top 12) – ${annee}`;const m={};fac.forEach(d=>{const n=d.type==="Vente"?"Clients de passage":(s.clients.find(c=>c.id===d.clientId)?.nom??"?");m[n]=(m[n]||0)+tot(d)});data=top(m)}
  else{titre=`Dépenses par catégorie – ${annee}`;color="bg-amber-500";const m={};dep.forEach(d=>{const k=compteNom(s.plan,d.categorie)||d.categorie;m[k]=(m[k]||0)+d.montant});data=top(m)}
  const types=[["ventes_mois","Ventes / mois"],["enc_mois","Encaissements / mois"],["dep_mois","Dépenses / mois"],["ventes_site","Ventes / site"],["ventes_produit","Ventes / produit"],["ventes_client","Ventes / client"],["dep_cat","Dépenses / catégorie"]];
  return (<div className="space-y-4"><div className="flex flex-wrap gap-2">{types.map(([k,l])=><button key={k} onClick={()=>setRap(k)} className={`rounded-lg px-3 py-1.5 text-sm ${rap===k?"bg-violet-600 text-white":"border border-slate-300 bg-white text-slate-700"}`}>{l}</button>)}</div>
@@ -471,6 +565,7 @@ const MENUS=[
  {id:"stock",label:"Gestion de stock",icon:"▥",sub:"Stock actuel, entrées et alertes."},
  {id:"admin",label:"Gestion administrative",icon:"▣",sub:"Personnel et paramètres."},
  {id:"commercial",label:"Gestion commerciale",icon:"⇄",sub:"Pro-forma, factures, bons de livraison et règlements."},
+ {id:"ventejour",label:"Vente du jour (auto-service)",icon:"⛭",sub:"Lavage, vidange, pneumatique, entretien : clients de passage, un récapitulatif par jour."},
  {id:"finance",label:"Gestion financière",icon:"₣",sub:"Encaissements, dépenses et trésorerie."},
  {id:"compta",label:"Comptabilité",icon:"≡",sub:"Journaux, grand livre, balance, TVA, rapprochement bancaire."},
  {id:"rapports",label:"Rapports",icon:"▥",sub:"Histogrammes et exports."}];
@@ -483,7 +578,7 @@ function App(){
   [plan,setPlan]=useStored("plan1",PLAN0),[od,setOd]=useStored("od",[]),[rapp,setRapp]=useStored("rapp",{});
  const s={clients,setClients,produits,setProduits,services,setServices,sites,setSites,employes,setEmployes,docs,setDocs,reglements,setReglements,depenses,setDepenses,mouvements,setMouvements,plan,setPlan,od,setOd,rapp,setRapp};
  const cur=MENUS.find(m=>m.id===menu);
- const Page={dashboard:Dashboard,commercial:Commercial,clients:Clients,produits:Produits,services:Services,sites:Sites,stock:Stock,admin:Admin,finance:Finance,compta:Compta,rapports:Rapports}[menu];
+ const Page={dashboard:Dashboard,commercial:Commercial,ventejour:VenteJour,clients:Clients,produits:Produits,services:Services,sites:Sites,stock:Stock,admin:Admin,finance:Finance,compta:Compta,rapports:Rapports}[menu];
  return (<div className="flex min-h-screen flex-col md:flex-row">
   <aside style={{background:"linear-gradient(180deg,#3b1d5a,#1e0f33)",color:"#fff"}} className={`no-print ${open?"block":"hidden"} w-full shrink-0 md:block md:w-64`}>
    <div className="border-b border-white/10 px-5 py-5"><p className="text-2xl font-black">INEDIT <span className="text-violet-300">360</span></p><p className="mt-1 text-xs font-semibold">INEDIT CONTRACTOR</p><p className="text-[11px] text-violet-300">Distributeur agréé Shell au Tchad</p></div>
